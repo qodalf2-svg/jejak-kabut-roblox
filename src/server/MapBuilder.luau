@@ -306,7 +306,7 @@ local function buildBasecamp(mapFolder: Folder)
 	makePart(zone, "CabinBackWall", Vector3.new(12, 8.5, 0.7), cabinCf * CFrame.new(0, 4.25, 4.5), Color3.fromRGB(84, 58, 40), Enum.Material.WoodPlanks)
 	makePart(zone, "CabinLeftWall", Vector3.new(0.7, 8.5, 9), cabinCf * CFrame.new(-5.7, 4.25, 0), Color3.fromRGB(84, 58, 40), Enum.Material.WoodPlanks)
 	makePart(zone, "CabinRightWall", Vector3.new(0.7, 8.5, 9), cabinCf * CFrame.new(5.7, 4.25, 0), Color3.fromRGB(84, 58, 40), Enum.Material.WoodPlanks)
-	makePart(zone, "CabinRoof", Vector3.new(14, 0.5, 11.5), cabinCf * CFrame.new(0, 8.9, -0.3) * CFrame.Angles(math.rad(-8), 0, 0), Color3.fromRGB(68, 74, 78), Enum.Material.CorrugatedMetal)
+	makePart(zone, "CabinRoof", Vector3.new(14, 0.5, 11.5), cabinCf * CFrame.new(0, 8.9, -0.3) * CFrame.Angles(math.rad(-8), 0, 0), Color3.fromRGB(68, 74, 78), Enum.Material.CorrodedMetal)
 	makePart(zone, "RadioDesk", Vector3.new(4.8, 2.2, 2.2), cabinCf * CFrame.new(0, 1.1, 2.5), Color3.fromRGB(72, 50, 34), Enum.Material.Wood)
 	makePart(zone, "RadioUnit", Vector3.new(1.2, 0.7, 0.8), cabinCf * CFrame.new(-0.8, 2.55, 2.5), Color3.fromRGB(36, 40, 44), Enum.Material.Metal)
 	makePart(zone, "RadioLed", Vector3.new(0.18, 0.18, 0.18), cabinCf * CFrame.new(-0.4, 2.65, 2.08), Color3.fromRGB(75, 230, 120), Enum.Material.Neon, false)
@@ -364,7 +364,7 @@ local function buildPos1(mapFolder: Folder)
 	for i, offset in ipairs(corners) do
 		makePart(zone, "Post_" .. tostring(i), Vector3.new(0.6, 8, 0.6), CFrame.new(center + offset), Color3.fromRGB(66, 46, 32), Enum.Material.Wood)
 	end
-	makePart(zone, "Pos1Roof", Vector3.new(15.6, 0.45, 13.6), CFrame.new(center + Vector3.new(0, 8.35, 0)) * CFrame.Angles(0, 0, math.rad(-6)), Color3.fromRGB(64, 72, 74), Enum.Material.CorrugatedMetal)
+	makePart(zone, "Pos1Roof", Vector3.new(15.6, 0.45, 13.6), CFrame.new(center + Vector3.new(0, 8.35, 0)) * CFrame.Angles(0, 0, math.rad(-6)), Color3.fromRGB(64, 72, 74), Enum.Material.CorrodedMetal)
 	makePart(zone, "Pos1Table", Vector3.new(4.4, 2.0, 2.6), CFrame.new(center + Vector3.new(1.0, 1.35, 0)), Color3.fromRGB(78, 56, 38), Enum.Material.WoodPlanks)
 	makePart(zone, "Pos1Bench", Vector3.new(6.4, 1.1, 1.5), CFrame.new(center + Vector3.new(-1.2, 0.9, 3.8)), Color3.fromRGB(78, 56, 38), Enum.Material.Wood)
 	makePart(zone, "OldBackpack", Vector3.new(1.4, 1.8, 0.9), CFrame.new(center + Vector3.new(-4.8, 1.25, -3.5)) * CFrame.Angles(math.rad(-12), math.rad(28), 0), Color3.fromRGB(58, 72, 52), Enum.Material.Fabric)
@@ -419,7 +419,7 @@ local function buildPos2(mapFolder: Folder)
 	makePart(zone, "PostA", Vector3.new(0.55, 7.2, 0.55), CFrame.new(center + Vector3.new(-5.6, 3.6, -4.6)), Color3.fromRGB(58, 44, 34), Enum.Material.Wood)
 	makePart(zone, "PostB", Vector3.new(0.55, 7.2, 0.55), CFrame.new(center + Vector3.new(5.6, 3.6, -4.6)), Color3.fromRGB(58, 44, 34), Enum.Material.Wood)
 	makePart(zone, "PostC", Vector3.new(0.55, 5.8, 0.55), CFrame.new(center + Vector3.new(-5.6, 2.9, 4.6)), Color3.fromRGB(58, 44, 34), Enum.Material.Wood)
-	makePart(zone, "BrokenRoof", Vector3.new(14.5, 0.4, 12.2), CFrame.new(center + Vector3.new(0.2, 6.9, -0.3)) * CFrame.Angles(math.rad(14), 0, math.rad(-10)), Color3.fromRGB(54, 58, 62), Enum.Material.CorrugatedMetal)
+	makePart(zone, "BrokenRoof", Vector3.new(14.5, 0.4, 12.2), CFrame.new(center + Vector3.new(0.2, 6.9, -0.3)) * CFrame.Angles(math.rad(14), 0, math.rad(-10)), Color3.fromRGB(54, 58, 62), Enum.Material.CorrodedMetal)
 	makePart(zone, "CompassCrate", Vector3.new(2.6, 1.6, 2.4), CFrame.new(center + Vector3.new(0, 1.1, 0)), Color3.fromRGB(76, 58, 40), Enum.Material.WoodPlanks)
 
 	buildSignpost(zone, "Pos2Sign", Vector3.new(9, GROUND_Y, -146), 30, StoryDialogues.Signposts.Pos2, Color3.fromRGB(240, 198, 124))
@@ -573,8 +573,53 @@ local function buildPerimeterCliffs(mapFolder: Folder)
 	end
 end
 
+function MapBuilder.BindDynamicEffects()
+	local markers = workspace:FindFirstChild("WorldMarkers")
+	local mapFolder = workspace:FindFirstChild("GunungSaringanMap")
+	if not markers then
+		return
+	end
+
+	for i = 1, 4 do
+		local cluePart = markers:FindFirstChild("Clue_" .. tostring(i))
+		local glow = cluePart and cluePart:FindFirstChildOfClass("PointLight")
+		if cluePart and glow then
+			cluePart:GetPropertyChangedSignal("Transparency"):Connect(function()
+				if cluePart.Transparency >= 0.5 then
+					glow.Enabled = false
+				end
+			end)
+		end
+	end
+
+	local relayFolder = mapFolder and mapFolder:FindFirstChild("EmergencyRelays")
+	if relayFolder then
+		for i = 1, 3 do
+			local name = "Beacon_" .. tostring(i)
+			local core = markers:FindFirstChild(name)
+			local rig = relayFolder:FindFirstChild(name .. "_Rig")
+			local tip = rig and rig:FindFirstChild("RelayTip")
+			local light = tip and tip:FindFirstChildOfClass("PointLight")
+			local beam = tip and tip:FindFirstChildOfClass("Beam")
+			if core and core:IsA("BasePart") and tip and tip:IsA("BasePart") and light and beam then
+				core:GetPropertyChangedSignal("Color"):Connect(function()
+					local c = core.Color
+					if c.G > c.R then
+						tip.Color = Color3.fromRGB(80, 240, 138)
+						light.Color = Color3.fromRGB(80, 240, 138)
+						light.Brightness = 3.0
+						light.Range = 42
+						beam.Enabled = true
+					end
+				end)
+			end
+		end
+	end
+end
+
 function MapBuilder.BuildStarterBlockout()
 	if workspace:FindFirstChild("WorldMarkers") then
+		MapBuilder.BindDynamicEffects()
 		return
 	end
 
