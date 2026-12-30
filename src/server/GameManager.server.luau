@@ -71,6 +71,20 @@ local function applySpeed(player: Player)
 	end
 end
 
+local function setFlashlightEnabled(player: Player, enabled: boolean)
+	local state = playerStates[player]
+	if not state then
+		return
+	end
+	local finalEnabled = enabled and not state.downed and state.battery > 0
+	state.flashlightOn = finalEnabled
+	local char = player.Character
+	local light = char and attachFlashlight(char)
+	if light then
+		light.Enabled = finalEnabled
+	end
+end
+
 local function setDowned(player: Player, downed: boolean)
 	local state = playerStates[player]
 	if not state then
@@ -79,7 +93,7 @@ local function setDowned(player: Player, downed: boolean)
 	state.downed = downed
 	if downed then
 		state.sprinting = false
-		state.flashlightOn = false
+		setFlashlightEnabled(player, false)
 	end
 	applySpeed(player)
 
@@ -131,8 +145,11 @@ local function onPlayerAdded(player: Player)
 		if state then
 			state.stamina = Config.Movement.MaxStamina
 			state.downed = false
+			state.sprinting = false
+			state.flashlightOn = false
 		end
 		attachFlashlight(character)
+		setFlashlightEnabled(player, false)
 		applySpeed(player)
 	end
 
@@ -152,6 +169,7 @@ end
 
 Players.PlayerRemoving:Connect(function(player)
 	playerStates[player] = nil
+	tabooSystem:RemovePlayer(player)
 end)
 
 toggleFlashlightEvent.OnServerEvent:Connect(function(player, wantsOn)
@@ -159,13 +177,7 @@ toggleFlashlightEvent.OnServerEvent:Connect(function(player, wantsOn)
 	if not state or state.downed then
 		return
 	end
-	local enable = wantsOn == true and state.battery > 0
-	state.flashlightOn = enable
-	local char = player.Character
-	local light = char and attachFlashlight(char)
-	if light then
-		light.Enabled = enable
-	end
+	setFlashlightEnabled(player, wantsOn == true)
 end)
 
 reportSprintEvent.OnServerEvent:Connect(function(player, wantsSprint)
@@ -212,13 +224,7 @@ RunService.Heartbeat:Connect(function(dt)
 		if state.flashlightOn then
 			state.battery = math.max(0, state.battery - Config.Flashlight.DrainPerSec * dt)
 			if state.battery <= 0 then
-				state.flashlightOn = false
-				local char = player.Character
-				local head = char and char:FindFirstChild("Head")
-				local light = head and head:FindFirstChild("PlayerFlashlight")
-				if light and light:IsA("SpotLight") then
-					light.Enabled = false
-				end
+				setFlashlightEnabled(player, false)
 			end
 		end
 	end

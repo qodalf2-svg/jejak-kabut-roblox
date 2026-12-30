@@ -35,6 +35,11 @@ function TabooSystem:GetCurseLevel(): number
 	return self.curseLevel
 end
 
+function TabooSystem:RemovePlayer(player: Player)
+	self.isolationTimers[player] = nil
+	self.whisperCooldowns[player] = nil
+end
+
 function TabooSystem:ReportViolation(player: Player, tabooId: string, penalty: number, message: string)
 	self.curseLevel = math.clamp(self.curseLevel + penalty, 0, Config.Taboo.MaxCurseLevel)
 	self.tabooWarningEvent:FireAllClients({

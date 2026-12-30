@@ -16,6 +16,10 @@ function EntityAI.new(playerStates: { [Player]: any }, onPlayerCaught: (Player) 
 	self.targetPlayer = nil :: Player?
 	self.stateTimer = 0
 	self.cooldown = 0
+	self.pathCooldown = 0
+	self.computingPath = false
+	self.waypoints = {} :: { PathWaypoint }
+	self.waypointIndex = 2
 	self.model = nil :: Model?
 	self.entityEvent = Remotes.GetEvent("EntityEvent")
 	self.jumpscareEvent = Remotes.GetEvent("JumpscareEvent")
@@ -70,6 +74,9 @@ function EntityAI:EnsureModel(spawnPos: Vector3): Model
 
 	model.PrimaryPart = root
 	model.Parent = workspace
+	pcall(function()
+		root:SetNetworkOwner(nil)
+	end)
 	self.model = model
 	return model
 end
@@ -77,6 +84,17 @@ end
 function EntityAI:SetState(newState: string, target: Player?)
 	self.state = newState
 	self.targetPlayer = target
+	if newState ~= "Hunting" then
+		self.waypoints = {}
+		self.waypointIndex = 2
+		self.pathCooldown = 0
+		if self.model and self.model.PrimaryPart then
+			local humanoid = self.model:FindFirstChildOfClass("Humanoid")
+			if humanoid then
+				humanoid:MoveTo(self.model.PrimaryPart.Position)
+			end
+		end
+	end
 	local pos = self.model and self.model.PrimaryPart and self.model.PrimaryPart.Position or nil
 	self.entityEvent:FireAllClients({
 		state = newState,
@@ -139,7 +157,34 @@ function EntityAI:TriggerHunt(target: Player?, spawnOrigin: Vector3)
 	self:SetState("Hunting", chosen)
 end
 
-function EntityAI:MoveToward(destination: Vector3)
+function EntityAI:RequestPathAsync(origin: Vector3, destination: Vector3)
+	if self.computingPath or self.pathCooldown > 0 then
+		return
+	end
+	self.computingPath = true
+	self.pathCooldown = 0.45
+
+	task.spawn(function()
+		local path = PathfindingService:CreatePath({
+			AgentRadius = 2,
+			AgentHeight = 6,
+			AgentCanJump = false,
+		})
+		local ok = pcall(function()
+			path:ComputeAsync(origin, destination)
+		end)
+		if self.state == "Hunting" and ok and path.Status == Enum.PathStatus.Success then
+			self.waypoints = path:GetWaypoints()
+			self.waypointIndex = 2
+		else
+			self.waypoints = {}
+			self.waypointIndex = 2
+		end
+		self.computingPath = false
+	end)
+end
+
+function EntityAI:FollowPathOrTarget(origin: Vector3, destination: Vector3)
 	local model = self.model
 	if not model or not model.PrimaryPart then
 		return
@@ -149,28 +194,25 @@ function EntityAI:MoveToward(destination: Vector3)
 		return
 	end
 
-	local path = PathfindingService:CreatePath({
-		AgentRadius = 2,
-		AgentHeight = 6,
-		AgentCanJump = false,
-	})
-	local ok = pcall(function()
-		path:ComputeAsync(model.PrimaryPart.Position, destination)
-	end)
-
-	if ok and path.Status == Enum.PathStatus.Success then
-		local waypoints = path:GetWaypoints()
-		if waypoints[2] then
-			humanoid:MoveTo(waypoints[2].Position)
-			return
-		end
+	local wp = self.waypoints[self.waypointIndex]
+	while wp and (wp.Position - origin).Magnitude <= 3.5 do
+		self.waypointIndex += 1
+		wp = self.waypoints[self.waypointIndex]
 	end
-	humanoid:MoveTo(destination)
+
+	if wp then
+		humanoid:MoveTo(wp.Position)
+	else
+		humanoid:MoveTo(destination)
+	end
 end
 
 function EntityAI:Step(dt: number)
 	if self.cooldown > 0 then
 		self.cooldown = math.max(0, self.cooldown - dt)
+	end
+	if self.pathCooldown > 0 then
+		self.pathCooldown = math.max(0, self.pathCooldown - dt)
 	end
 
 	if self.state ~= "Hunting" then
@@ -221,7 +263,8 @@ function EntityAI:Step(dt: number)
 		return
 	end
 
-	self:MoveToward(targetRoot.Position)
+	self:RequestPathAsync(root.Position, targetRoot.Position)
+	self:FollowPathOrTarget(root.Position, targetRoot.Position)
 end
 
 return EntityAI

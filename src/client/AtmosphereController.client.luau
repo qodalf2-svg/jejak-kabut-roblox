@@ -1,7 +1,8 @@
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Remotes = require(Shared:WaitForChild("Remotes"))
 
 local chapterEvent = Remotes.GetEvent("ChapterStateChanged")
 local entityEvent = Remotes.GetEvent("EntityEvent")
