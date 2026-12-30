@@ -1,0 +1,8 @@
+.DS_Store
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+*.rbxlx.lock
+sourcemap.json
+node_modules/
+tmp/
